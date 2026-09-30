@@ -2,6 +2,11 @@
 #define NETWORK_UTILS_H
 
 /**
+ * @file network_utils.h
+ * @brief Các hàm tiện ích mạng: kiểm tra kết nối Internet, TCP timeout và kiểm tra định dạng IPv4.
+ */
+
+/**
  * @brief Thử nghiệm kết nối TCP tới một địa chỉ IP và cổng dịch vụ có giới hạn thời gian.
  *
  * Hàm chuyển socket sang chế độ non-blocking để kiểm soát thời gian chờ (timeout),

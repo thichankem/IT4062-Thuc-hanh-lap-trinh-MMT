@@ -2,6 +2,11 @@
 #define RESOLVER_H
 
 /**
+ * @file resolver.h
+ * @brief Phân giải tên miền và địa chỉ IP (DNS forward & reverse lookup).
+ */
+
+/**
  * @brief Phân giải tên miền thành địa chỉ IP chính thức và danh sách IP phụ.
  *
  * Sử dụng gethostbyname() để truy vấn danh bạ máy chủ DNS của hệ điều hành,

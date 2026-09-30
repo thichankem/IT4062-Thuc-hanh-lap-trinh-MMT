@@ -2,6 +2,7 @@
 #define CLOUDFLARE_FILTER_H
 
 /**
+ * @file cloudflare_filter.h
  * @brief Kiểm tra tên miền có bị bộ lọc nội dung độc hại / người lớn chặn hay không.
  *
  * Hàm gửi gói tin truy vấn DNS trực tiếp qua giao thức UDP tới dịch vụ Cloudflare

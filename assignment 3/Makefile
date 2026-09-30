@@ -24,10 +24,13 @@ $(TARGET): $(OBJS)
 run: $(TARGET)
 	./$(TARGET) youtube.com
 
+docs:
+	doxygen Doxyfile
+
 clean:
 	rm -f $(OBJS) $(TARGET)
 
 zip: clean
 	zip -r $(ZIP_NAME) *.c *.h Makefile
 
-.PHONY: all run clean zip
+.PHONY: all run clean zip docs
