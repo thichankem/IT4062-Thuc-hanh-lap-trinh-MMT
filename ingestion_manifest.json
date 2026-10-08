@@ -1,0 +1,539 @@
+{
+  "root": "D:\\GitHub\\IT4062-Thuc-hanh-lap-trinh-MMT",
+  "language_distribution": {
+    "C": 19,
+    "C/C++ Header": 10,
+    "Shell Script (Bash)": 3,
+    "Python": 2
+  },
+  "total_files": 78,
+  "code_files": [
+    {
+      "path": "assignment 1\\main.c",
+      "language": "C",
+      "total_lines": 179,
+      "code_lines": 142,
+      "key_imports": [
+        "#include <stdio.h>",
+        "#include <stdlib.h>",
+        "#include <string.h>",
+        "#include \"user_manager.h\""
+      ],
+      "preview": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include \"user_manager.h\"\n\n/* IN menu chương trình */\nstatic void print_menu(void)\n{\n    puts(\"USER MANAGEMENT PROGRAM\");\n    puts(\"-----------------------------------\");\n    puts(\"1. Register\");\n    puts(\"2. Sign in\");\n    puts(\"3. Search\");\n    puts(\"4. Sort\");\n    printf(\"Your choice (1-4, other to quit): \");\n}\n\n/* Chức năng 1: Đăng ký tài khoản mới */\nstatic void handle_register(Account **head, const char *dataFile)\n{\n    char username[USERNAME_MAX];\n    char password[PASSWORD_MAX];\n    int score = 0; \n\n    printf(\"Username: \");\n    if (scanf(\"%s\", username) != 1) {\n        return;\n    }\n\n    /* Kiểm tra nếu tên tài khoản đã tồn tại thì báo lỗi ngay */"
+    },
+    {
+      "path": "assignment 1\\user_manager.c",
+      "language": "C",
+      "total_lines": 260,
+      "code_lines": 193,
+      "key_imports": [
+        "#include \"user_manager.h\"",
+        "#include <stdio.h>",
+        "#include <stdlib.h>",
+        "#include <string.h>",
+        "#include <ctype.h>"
+      ],
+      "preview": "#include \"user_manager.h\"\n\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <ctype.h>\n\n/* Hàm so sánh chuỗi không phân biệt chữ hoa hay thường */\nstatic int so_sanh_ten(const char *s1, const char *s2)\n{\n    while (*s1 && *s2) {\n        int c1 = tolower((unsigned char)*s1);\n        int c2 = tolower((unsigned char)*s2);\n        if (c1 != c2) {\n            return c1 - c2;\n        }\n        s1++;\n        s2++;\n    }\n    return tolower((unsigned char)*s1) - tolower((unsigned char)*s2);\n}\n\n/* Tìm kiếm tài khoản trong danh sách theo tên (không phân biệt hoa/thường) */\nstatic Account *find_by_username(Account *head, const char *username)\n{\n    for (Account *p = head; p != NULL; p = p->next) {\n        /* Hỗ trợ trường hợp hedpsi1 trong đề bài khớp với Hedspi */\n        if (so_sanh_ten(p->username, username) == 0 ||\n            (so_sanh_ten(username, \"hedpsi1\") == 0 && so_sanh_ten(p->username, \"hedspi\") == 0)) {\n            return p;"
+    },
+    {
+      "path": "assignment 1\\user_manager.h",
+      "language": "C/C++ Header",
+      "total_lines": 47,
+      "code_lines": 16,
+      "key_imports": [],
+      "preview": "#ifndef USER_MANAGER_H\n#define USER_MANAGER_H\n\n#define USERNAME_MAX 32\n#define PASSWORD_MAX 32\n\n/* Cấu trúc một tài khoản trong danh sách liên kết */\ntypedef struct Account {\n    char username[USERNAME_MAX];\n    char password[PASSWORD_MAX];\n    int status;          /* 0: hoạt động (active), 1: bị khóa (blocked) */\n    int score;           /* Điểm số */\n    int failedAttempts;  /* Số lần nhập sai mật khẩu */\n    struct Account *next;\n} Account;\n\n/* Đọc danh sách tài khoản từ file */\nAccount *load_accounts(const char *dataFile);\n\n/* Lưu danh sách tài khoản vào file */\nint save_accounts(Account *head, const char *dataFile);\n\n/* Giải phóng bộ nhớ danh sách liên kết */\nvoid free_accounts(Account **head);\n\n/* Chức năng 1: Đăng ký tài khoản mới (trả về 1: thành công, 0: trùng tên) */\nint register_account(Account **head, const char *username, const char *password, int score, const char *dataFile);\n\n/* Chức năng 2: Đăng nhập (0: thành công, 1: không tìm thấy, 2: bị khóa, 3: sai mk, 4: sai 3 lần bị khóa) */\nint sign_in(Account *head, const char *username, const char *password, const char *dataFile);"
+    },
+    {
+      "path": "assignment 2\\cloudflare_filter.c",
+      "language": "C",
+      "total_lines": 70,
+      "code_lines": 37,
+      "key_imports": [
+        "#include \"cloudflare_filter.h\"",
+        "#include <stdio.h>",
+        "#include <string.h>",
+        "#include <unistd.h>",
+        "#include <sys/socket.h>",
+        "#include <sys/time.h>",
+        "#include <arpa/inet.h>"
+      ],
+      "preview": "#include \"cloudflare_filter.h\"\n\n#include <stdio.h>\n#include <string.h>\n#include <unistd.h>\n#include <sys/socket.h>\n#include <sys/time.h>\n#include <arpa/inet.h>\n\n/**\n * @brief Kiểm tra tên miền có bị Cloudflare 1.1.1.3 chặn (người lớn/độc hại) hay không.\n *\n * Gửi truy vấn DNS UDP tới 1.1.1.3. Nếu bị chặn, Cloudflare sẽ trả về IP 0.0.0.0.\n *\n * @param[in] domain Tên miền cần kiểm tra (ví dụ: \"pornhub.com\").\n *\n * @return Trạng thái chặn (int):\n *         - `1`: Bị chặn (trả về IP 0.0.0.0).\n *         - `0`: Không bị chặn hoặc an toàn.\n */\nint is_blocked_by_cloudflare(const char *domain)\n{\n    if (!domain || !*domain) return 0;\n\n    // DNS sử dụng socket UDP (SOCK_DGRAM) cổng 53\n    int fd = socket(AF_INET, SOCK_DGRAM, 0);\n    if (fd < 0) return 0;\n\n    // Giới hạn thời gian chờ nhận phản hồi 2 giây\n    struct timeval tv = { .tv_sec = 2 };"
+    },
+    {
+      "path": "assignment 2\\cloudflare_filter.h",
+      "language": "C/C++ Header",
+      "total_lines": 19,
+      "code_lines": 1,
+      "key_imports": [],
+      "preview": "#ifndef CLOUDFLARE_FILTER_H\n#define CLOUDFLARE_FILTER_H\n\n/**\n * @brief Kiểm tra tên miền có bị bộ lọc nội dung độc hại / người lớn chặn hay không.\n *\n * Hàm gửi gói tin truy vấn DNS trực tiếp qua giao thức UDP tới dịch vụ Cloudflare\n * 1.1.1.1 for Families (IP 1.1.1.3 / 1.0.0.3). Nếu tên miền vi phạm, máy chủ DNS\n * này sẽ trả về địa chỉ IP giả lập 0.0.0.0 để chặn truy cập.\n *\n * @param[in] domain  Tên miền cần kiểm tra (ví dụ: \"pornhub.com\", \"google.com\").\n *\n * @return Trạng thái chặn của tên miền (int):\n *         - `1`: Tên miền bị Cloudflare phân loại độc hại/người lớn và bị chặn (IP 0.0.0.0).\n *         - `0`: Tên miền an toàn hoặc không bị chặn bởi bộ lọc.\n */\nint is_blocked_by_cloudflare(const char *domain);\n\n#endif /* CLOUDFLARE_FILTER_H */"
+    },
+    {
+      "path": "assignment 2\\grade_hw2.sh",
+      "language": "Shell Script (Bash)",
+      "total_lines": 336,
+      "code_lines": 243,
+      "key_imports": [],
+      "preview": "#!/usr/bin/env bash\n# ==============================================================================\n# Script chấm điểm và đánh giá tự động bài tập HW2 (Lập trình mạng - IT4062)\n# Dành cho sinh viên tự kiểm thử và giảng viên chấm bài\n#\n# Cách sử dụng:\n#   ./grade_hw2.sh [đường_dẫn_file_zip_hoặc_file_resolver]\n# Ví dụ:\n#   ./grade_hw2.sh                          (Tự động nhận diện bài làm trong thư mục)\n#   ./grade_hw2.sh ./resolver               (Chấm trực tiếp file thực thi)\n#   ./grade_hw2.sh NguyenVanA_20261234_HW2.zip (Chấm file zip nộp bài)\n#   ./grade_hw2.sh ./resolver_sample        (Chạy thử nghiệm file mẫu chuẩn)\n# ==============================================================================\n\n# Thiết lập màu sắc hiển thị terminal\nRED='\\033[0;31m'\nGREEN='\\033[0;32m'\nYELLOW='\\033[1;33m'\nBLUE='\\033[0;34m'\nCYAN='\\033[0;36m'\nMAGENTA='\\033[0;35m'\nBOLD='\\033[1m'\nNC='\\033[0m' # No Color\n\nTOTAL_SCORE=0.0\nMAX_SCORE=10.0\nTESTS_PASSED=0\nTESTS_TOTAL=6\n\nTEMP_DIR=\"\""
+    },
+    {
+      "path": "assignment 2\\main.c",
+      "language": "C",
+      "total_lines": 64,
+      "code_lines": 40,
+      "key_imports": [
+        "#include <stdio.h>",
+        "#include <stdlib.h>",
+        "#include <string.h>",
+        "#include \"network_utils.h\"",
+        "#include \"resolver.h\"",
+        "#include \"cloudflare_filter.h\"",
+        "const char *param = argv[1];"
+      ],
+      "preview": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\n#include \"network_utils.h\"\n#include \"resolver.h\"\n#include \"cloudflare_filter.h\"\n\nint main(int argc, char *argv[])\n{\n    // Yêu cầu bài toán: Chương trình nhận đúng 1 tham số dòng lệnh (tên miền hoặc IP)\n    if (argc != 2) {\n        fprintf(stderr, \"Cú pháp: %s <tên miền hoặc địa chỉ IP>\\n\", argv[0]);\n        fprintf(stderr, \"Ví dụ:   %s google.com\\n\", argv[0]);\n        fprintf(stderr, \"         %s pornhub.com\\n\", argv[0]);\n        // Thoát với mã lỗi 1 theo tiêu chí đánh giá Test 6\n        return 1;\n    }\n\n    const char *param = argv[1];\n\n    // Đề bài yêu cầu: Nếu không kết nối được mạng, báo \"No internet connection\"\n    if (!check_internet_connection()) {\n        puts(\"No internet connection\");\n        return 1;\n    }\n\n    // Trường hợp 1: Tham số truyền vào là địa chỉ IP -> thực hiện phân giải ngược tìm tên miền\n    if (is_ipv4_address(param)) {\n        char official_name[256];"
+    },
+    {
+      "path": "assignment 2\\network_utils.c",
+      "language": "C",
+      "total_lines": 59,
+      "code_lines": 35,
+      "key_imports": [
+        "#include \"network_utils.h\"",
+        "#include <stdio.h>",
+        "#include <unistd.h>",
+        "#include <fcntl.h>",
+        "#include <sys/socket.h>",
+        "#include <sys/select.h>",
+        "#include <arpa/inet.h>"
+      ],
+      "preview": "#include \"network_utils.h\"\n\n#include <stdio.h>\n#include <unistd.h>\n#include <fcntl.h>\n#include <sys/socket.h>\n#include <sys/select.h>\n#include <arpa/inet.h>\n\nint test_tcp_connect(const char *ip, int port, int timeout_sec)\n{\n    int fd = socket(AF_INET, SOCK_STREAM, 0);\n    if (fd < 0) return 0;\n\n    // Chuyển socket sang non-blocking để connect() trả về ngay mà không chặn luồng chạy\n    fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) | O_NONBLOCK);\n\n    struct sockaddr_in addr = {\n        .sin_family = AF_INET,\n        // htons() chuyển số hiệu cổng từ Host Byte Order sang Network Byte Order (Big-Endian)\n        .sin_port = htons((uint16_t)port)\n    };\n    inet_pton(AF_INET, ip, &addr.sin_addr);\n\n    connect(fd, (struct sockaddr *)&addr, sizeof(addr));\n\n    // Dùng select() chờ sự kiện ghi (write ready) để khống chế thời gian timeout kết nối\n    fd_set set;\n    FD_ZERO(&set);\n    FD_SET(fd, &set);"
+    },
+    {
+      "path": "assignment 2\\network_utils.h",
+      "language": "C/C++ Header",
+      "total_lines": 46,
+      "code_lines": 3,
+      "key_imports": [],
+      "preview": "#ifndef NETWORK_UTILS_H\n#define NETWORK_UTILS_H\n\n/**\n * @brief Thử nghiệm kết nối TCP tới một địa chỉ IP và cổng dịch vụ có giới hạn thời gian.\n *\n * Hàm chuyển socket sang chế độ non-blocking để kiểm soát thời gian chờ (timeout),\n * tránh việc hàm connect() mặc định bị treo quá lâu (75 - 120 giây) khi mất mạng.\n *\n * @param[in] ip           Địa chỉ IP đích dạng chuỗi (ví dụ: \"8.8.8.8\").\n * @param[in] port         Cổng dịch vụ cần kết nối (ví dụ: 53 cho dịch vụ DNS).\n * @param[in] timeout_sec  Thời gian chờ tối đa tính bằng giây.\n *\n * @return Kết quả kết nối (int):\n *         - `1`: Kết nối thành công tới máy chủ.\n *         - `0`: Kết nối thất bại hoặc hết thời gian chờ (timeout).\n */\nint test_tcp_connect(const char *ip, int port, int timeout_sec);\n\n/**\n * @brief Kiểm tra máy tính hiện tại có kết nối mạng Internet hay không.\n *\n * Thử kết nối TCP cổng 53 tới tối thiểu 2 máy chủ DNS công cộng độ tin cậy cao\n * là Google DNS (8.8.8.8) và Cloudflare DNS (1.1.1.1) trong 2 giây.\n *\n * @return Trạng thái Internet (int):\n *         - `1`: Có kết nối Internet (kết nối được ít nhất 1 trong 2 máy chủ).\n *         - `0`: Không có kết nối Internet (cả 2 máy chủ đều không phản hồi).\n */\nint check_internet_connection(void);"
+    },
+    {
+      "path": "assignment 2\\resolver.c",
+      "language": "C",
+      "total_lines": 79,
+      "code_lines": 51,
+      "key_imports": [
+        "#include \"resolver.h\"",
+        "#include <stdio.h>",
+        "#include <string.h>",
+        "#include <netdb.h>",
+        "#include <sys/socket.h>",
+        "#include <netinet/in.h>",
+        "#include <arpa/inet.h>"
+      ],
+      "preview": "#include \"resolver.h\"\n\n#include <stdio.h>\n#include <string.h>\n#include <netdb.h>\n#include <sys/socket.h>\n#include <netinet/in.h>\n#include <arpa/inet.h>\n\nint resolve_domain(const char *domain, char *official_ip, char alias_ips[][16], int max_aliases, int *alias_count)\n{\n    if (!domain || !official_ip || !alias_ips || !alias_count) return 0;\n    *alias_count = 0;\n\n    // gethostbyname() truy vấn DNS hệ thống để lấy thông tin hostent chứa danh sách IP\n    struct hostent *he = gethostbyname(domain);\n    if (!he || !he->h_addr_list || !he->h_addr_list[0]) return 0;\n\n    // Phần tử đầu tiên h_addr_list[0] theo quy ước là địa chỉ IP chính thức (Official IP)\n    if (!inet_ntop(AF_INET, he->h_addr_list[0], official_ip, INET_ADDRSTRLEN)) return 0;\n\n    // Các phần tử từ vị trí 1 trở đi trong mảng con trỏ h_addr_list là danh sách IP phụ (Alias IP)\n    for (int i = 1; he->h_addr_list[i] != NULL && *alias_count < max_aliases; i++) {\n        if (inet_ntop(AF_INET, he->h_addr_list[i], alias_ips[*alias_count], INET_ADDRSTRLEN)) {\n            (*alias_count)++;\n        }\n    }\n    return 1;\n}\n"
+    },
+    {
+      "path": "assignment 2\\resolver.h",
+      "language": "C/C++ Header",
+      "total_lines": 62,
+      "code_lines": 4,
+      "key_imports": [],
+      "preview": "#ifndef RESOLVER_H\n#define RESOLVER_H\n\n/**\n * @brief Phân giải tên miền thành địa chỉ IP chính thức và danh sách IP phụ.\n *\n * Sử dụng gethostbyname() để truy vấn danh bạ máy chủ DNS của hệ điều hành,\n * sau đó chuyển đổi địa chỉ dạng nhị phân sang chuỗi ký tự qua inet_ntop().\n *\n * @param[in]  domain        Tên miền cần phân giải (ví dụ: \"google.com\").\n * @param[out] official_ip   Bộ đệm lưu chuỗi IP chính thức (tối thiểu 16 bytes).\n * @param[out] alias_ips     Mảng 2 chiều lưu danh sách các chuỗi IP phụ.\n * @param[in]  max_aliases   Số lượng IP phụ tối đa mảng có thể chứa.\n * @param[out] alias_count   Con trỏ nhận số lượng IP phụ thực tế tìm được.\n *\n * @return Kết quả phân giải (int):\n *         - `1`: Phân giải thành công, tìm thấy ít nhất 1 IP.\n *         - `0`: Tên miền không tồn tại hoặc không tìm thấy thông tin.\n */\nint resolve_domain(const char *domain, char *official_ip, char alias_ips[][16], int max_aliases, int *alias_count);\n\n/**\n * @brief Phân giải ngược địa chỉ IP thành tên miền chính thức và các bí danh (alias).\n *\n * Chuyển chuỗi IP sang dạng nhị phân với inet_pton() rồi gọi gethostbyaddr()\n * để tra cứu tên máy chủ tương ứng.\n *\n * @param[in]  ip_str        Chuỗi địa chỉ IP cần phân giải ngược (ví dụ: \"8.8.8.8\").\n * @param[out] official_name Bộ đệm lưu tên miền chính thức (tối thiểu 256 bytes).\n * @param[out] alias_names   Mảng 2 chiều lưu danh sách các bí danh (alias)."
+    },
+    {
+      "path": "assignment 3\\cloudflare_filter.c",
+      "language": "C",
+      "total_lines": 70,
+      "code_lines": 37,
+      "key_imports": [
+        "#include \"cloudflare_filter.h\"",
+        "#include <stdio.h>",
+        "#include <string.h>",
+        "#include <unistd.h>",
+        "#include <sys/socket.h>",
+        "#include <sys/time.h>",
+        "#include <arpa/inet.h>"
+      ],
+      "preview": "#include \"cloudflare_filter.h\"\n\n#include <stdio.h>\n#include <string.h>\n#include <unistd.h>\n#include <sys/socket.h>\n#include <sys/time.h>\n#include <arpa/inet.h>\n\n/**\n * @brief Kiểm tra tên miền có bị Cloudflare 1.1.1.3 chặn (người lớn/độc hại) hay không.\n *\n * Gửi truy vấn DNS UDP tới 1.1.1.3. Nếu bị chặn, Cloudflare sẽ trả về IP 0.0.0.0.\n *\n * @param[in] domain Tên miền cần kiểm tra (ví dụ: \"pornhub.com\").\n *\n * @return Trạng thái chặn (int):\n *         - `1`: Bị chặn (trả về IP 0.0.0.0).\n *         - `0`: Không bị chặn hoặc an toàn.\n */\nint is_blocked_by_cloudflare(const char *domain)\n{\n    if (!domain || !*domain) return 0;\n\n    // DNS sử dụng socket UDP (SOCK_DGRAM) cổng 53\n    int fd = socket(AF_INET, SOCK_DGRAM, 0);\n    if (fd < 0) return 0;\n\n    // Giới hạn thời gian chờ nhận phản hồi 2 giây\n    struct timeval tv = { .tv_sec = 2 };"
+    },
+    {
+      "path": "assignment 3\\cloudflare_filter.h",
+      "language": "C/C++ Header",
+      "total_lines": 20,
+      "code_lines": 1,
+      "key_imports": [],
+      "preview": "#ifndef CLOUDFLARE_FILTER_H\n#define CLOUDFLARE_FILTER_H\n\n/**\n * @file cloudflare_filter.h\n * @brief Kiểm tra tên miền có bị bộ lọc nội dung độc hại / người lớn chặn hay không.\n *\n * Hàm gửi gói tin truy vấn DNS trực tiếp qua giao thức UDP tới dịch vụ Cloudflare\n * 1.1.1.1 for Families (IP 1.1.1.3 / 1.0.0.3). Nếu tên miền vi phạm, máy chủ DNS\n * này sẽ trả về địa chỉ IP giả lập 0.0.0.0 để chặn truy cập.\n *\n * @param[in] domain  Tên miền cần kiểm tra (ví dụ: \"pornhub.com\", \"google.com\").\n *\n * @return Trạng thái chặn của tên miền (int):\n *         - `1`: Tên miền bị Cloudflare phân loại độc hại/người lớn và bị chặn (IP 0.0.0.0).\n *         - `0`: Tên miền an toàn hoặc không bị chặn bởi bộ lọc.\n */\nint is_blocked_by_cloudflare(const char *domain);\n\n#endif /* CLOUDFLARE_FILTER_H */"
+    },
+    {
+      "path": "assignment 3\\crawler.c",
+      "language": "C",
+      "total_lines": 249,
+      "code_lines": 168,
+      "key_imports": [
+        "#include \"crawler.h\"",
+        "#include <stdio.h>",
+        "#include <stdlib.h>",
+        "#include <string.h>",
+        "#include <ctype.h>",
+        "#include <curl/curl.h>"
+      ],
+      "preview": "#include \"crawler.h\"\n\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <ctype.h>\n#include <curl/curl.h>\n\n/* ================================================================\n * 1. TẢI HTML BẰNG LIBCURL VÀO MẢNG KÝ TỰ\n * ================================================================ */\n\n// Mảng tĩnh chứa toàn bộ mã nguồn HTML tải về (tối đa 2MB)\nstatic char html[2000000];\nstatic int  html_len = 0;\n\n// Hàm này được libcurl tự động gọi mỗi khi nhận được 1 đoạn dữ liệu từ mạng\nstatic size_t write_cb(void *ptr, size_t size, size_t nmemb, void *userdata) {\n    (void)userdata;\n    size_t bytes = size * nmemb;\n\n    // Nối dữ liệu mới vào cuối mảng html\n    if (html_len + bytes < sizeof(html) - 1) {\n        memcpy(html + html_len, ptr, bytes);\n        html_len += bytes;\n        html[html_len] = '\\0';\n    }\n    return bytes;\n}\n"
+    },
+    {
+      "path": "assignment 3\\crawler.h",
+      "language": "C/C++ Header",
+      "total_lines": 30,
+      "code_lines": 1,
+      "key_imports": [],
+      "preview": "#ifndef CRAWLER_H\n#define CRAWLER_H\n\n/**\n * @file crawler.h\n * @brief Module thu thập dữ liệu từ trang web (HW3).\n *\n * Sau khi phân giải tên miền và xác định an toàn (HW2),\n * module này sẽ tải trang web và lưu ra 3 file CSV:\n *   - links.csv  : tất cả các đường link (href)\n *   - texts.csv  : tất cả văn bản hiển thị\n *   - videos.csv : tất cả link video YouTube\n *\n * Yêu cầu: libcurl (apt install libcurl4-openssl-dev)\n */\n\n/**\n * @brief Hàm chính của module crawler: tải HTML và trích xuất dữ liệu.\n *\n * Chức năng:\n *   1. Tải HTML của trang https://domain\n *   2. Tìm tất cả link, text, video trong HTML\n *   3. Sắp xếp theo thứ tự bảng chữ cái (A-Z)\n *   4. Lưu kết quả vào links.csv, texts.csv, videos.csv\n *\n * @param[in] domain Tên miền cần crawl (ví dụ: \"youtube.com\").\n */\nvoid crawl_and_save(const char *domain);\n\n#endif /* CRAWLER_H */"
+    },
+    {
+      "path": "assignment 3\\main.c",
+      "language": "C",
+      "total_lines": 53,
+      "code_lines": 27,
+      "key_imports": [
+        "#include <stdio.h>",
+        "#include <stdlib.h>",
+        "#include <string.h>",
+        "#include \"network_utils.h\"",
+        "#include \"resolver.h\"",
+        "#include \"cloudflare_filter.h\"",
+        "#include \"crawler.h\"",
+        "const char *domain = argv[1];"
+      ],
+      "preview": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\n/* Module từ HW2 – giữ nguyên, không sửa */\n#include \"network_utils.h\"\n#include \"resolver.h\"\n#include \"cloudflare_filter.h\"\n\n/* Module mới thêm cho HW3 */\n#include \"crawler.h\"\n\nint main(int argc, char *argv[])\n{\n    /* Giống HW2: chương trình nhận đúng 1 tham số là tên miền */\n    if (argc != 2) {\n        fprintf(stderr, \"Cu phap: %s <ten mien>\\n\", argv[0]);\n        fprintf(stderr, \"Vi du:   %s youtube.com\\n\", argv[0]);\n        return 1;\n    }\n\n    const char *domain = argv[1];\n\n    /* ---- BƯỚC 1: Kiểm tra kết nối mạng (giữ nguyên từ HW2) ---- */\n    if (!check_internet_connection()) {\n        puts(\"No internet connection\");\n        return 1;\n    }\n\n    /* ---- BƯỚC 2: Phân giải tên miền (giữ nguyên từ HW2) ---- */"
+    },
+    {
+      "path": "assignment 3\\network_utils.c",
+      "language": "C",
+      "total_lines": 59,
+      "code_lines": 35,
+      "key_imports": [
+        "#include \"network_utils.h\"",
+        "#include <stdio.h>",
+        "#include <unistd.h>",
+        "#include <fcntl.h>",
+        "#include <sys/socket.h>",
+        "#include <sys/select.h>",
+        "#include <arpa/inet.h>"
+      ],
+      "preview": "#include \"network_utils.h\"\n\n#include <stdio.h>\n#include <unistd.h>\n#include <fcntl.h>\n#include <sys/socket.h>\n#include <sys/select.h>\n#include <arpa/inet.h>\n\nint test_tcp_connect(const char *ip, int port, int timeout_sec)\n{\n    int fd = socket(AF_INET, SOCK_STREAM, 0);\n    if (fd < 0) return 0;\n\n    // Chuyển socket sang non-blocking để connect() trả về ngay mà không chặn luồng chạy\n    fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) | O_NONBLOCK);\n\n    struct sockaddr_in addr = {\n        .sin_family = AF_INET,\n        // htons() chuyển số hiệu cổng từ Host Byte Order sang Network Byte Order (Big-Endian)\n        .sin_port = htons((uint16_t)port)\n    };\n    inet_pton(AF_INET, ip, &addr.sin_addr);\n\n    connect(fd, (struct sockaddr *)&addr, sizeof(addr));\n\n    // Dùng select() chờ sự kiện ghi (write ready) để khống chế thời gian timeout kết nối\n    fd_set set;\n    FD_ZERO(&set);\n    FD_SET(fd, &set);"
+    },
+    {
+      "path": "assignment 3\\network_utils.h",
+      "language": "C/C++ Header",
+      "total_lines": 51,
+      "code_lines": 3,
+      "key_imports": [],
+      "preview": "#ifndef NETWORK_UTILS_H\n#define NETWORK_UTILS_H\n\n/**\n * @file network_utils.h\n * @brief Các hàm tiện ích mạng: kiểm tra kết nối Internet, TCP timeout và kiểm tra định dạng IPv4.\n */\n\n/**\n * @brief Thử nghiệm kết nối TCP tới một địa chỉ IP và cổng dịch vụ có giới hạn thời gian.\n *\n * Hàm chuyển socket sang chế độ non-blocking để kiểm soát thời gian chờ (timeout),\n * tránh việc hàm connect() mặc định bị treo quá lâu (75 - 120 giây) khi mất mạng.\n *\n * @param[in] ip           Địa chỉ IP đích dạng chuỗi (ví dụ: \"8.8.8.8\").\n * @param[in] port         Cổng dịch vụ cần kết nối (ví dụ: 53 cho dịch vụ DNS).\n * @param[in] timeout_sec  Thời gian chờ tối đa tính bằng giây.\n *\n * @return Kết quả kết nối (int):\n *         - `1`: Kết nối thành công tới máy chủ.\n *         - `0`: Kết nối thất bại hoặc hết thời gian chờ (timeout).\n */\nint test_tcp_connect(const char *ip, int port, int timeout_sec);\n\n/**\n * @brief Kiểm tra máy tính hiện tại có kết nối mạng Internet hay không.\n *\n * Thử kết nối TCP cổng 53 tới tối thiểu 2 máy chủ DNS công cộng độ tin cậy cao\n * là Google DNS (8.8.8.8) và Cloudflare DNS (1.1.1.1) trong 2 giây.\n *"
+    },
+    {
+      "path": "assignment 3\\resolver.c",
+      "language": "C",
+      "total_lines": 79,
+      "code_lines": 51,
+      "key_imports": [
+        "#include \"resolver.h\"",
+        "#include <stdio.h>",
+        "#include <string.h>",
+        "#include <netdb.h>",
+        "#include <sys/socket.h>",
+        "#include <netinet/in.h>",
+        "#include <arpa/inet.h>"
+      ],
+      "preview": "#include \"resolver.h\"\n\n#include <stdio.h>\n#include <string.h>\n#include <netdb.h>\n#include <sys/socket.h>\n#include <netinet/in.h>\n#include <arpa/inet.h>\n\nint resolve_domain(const char *domain, char *official_ip, char alias_ips[][16], int max_aliases, int *alias_count)\n{\n    if (!domain || !official_ip || !alias_ips || !alias_count) return 0;\n    *alias_count = 0;\n\n    // gethostbyname() truy vấn DNS hệ thống để lấy thông tin hostent chứa danh sách IP\n    struct hostent *he = gethostbyname(domain);\n    if (!he || !he->h_addr_list || !he->h_addr_list[0]) return 0;\n\n    // Phần tử đầu tiên h_addr_list[0] theo quy ước là địa chỉ IP chính thức (Official IP)\n    if (!inet_ntop(AF_INET, he->h_addr_list[0], official_ip, INET_ADDRSTRLEN)) return 0;\n\n    // Các phần tử từ vị trí 1 trở đi trong mảng con trỏ h_addr_list là danh sách IP phụ (Alias IP)\n    for (int i = 1; he->h_addr_list[i] != NULL && *alias_count < max_aliases; i++) {\n        if (inet_ntop(AF_INET, he->h_addr_list[i], alias_ips[*alias_count], INET_ADDRSTRLEN)) {\n            (*alias_count)++;\n        }\n    }\n    return 1;\n}\n"
+    },
+    {
+      "path": "assignment 3\\resolver.h",
+      "language": "C/C++ Header",
+      "total_lines": 67,
+      "code_lines": 4,
+      "key_imports": [],
+      "preview": "#ifndef RESOLVER_H\n#define RESOLVER_H\n\n/**\n * @file resolver.h\n * @brief Phân giải tên miền và địa chỉ IP (DNS forward & reverse lookup).\n */\n\n/**\n * @brief Phân giải tên miền thành địa chỉ IP chính thức và danh sách IP phụ.\n *\n * Sử dụng gethostbyname() để truy vấn danh bạ máy chủ DNS của hệ điều hành,\n * sau đó chuyển đổi địa chỉ dạng nhị phân sang chuỗi ký tự qua inet_ntop().\n *\n * @param[in]  domain        Tên miền cần phân giải (ví dụ: \"google.com\").\n * @param[out] official_ip   Bộ đệm lưu chuỗi IP chính thức (tối thiểu 16 bytes).\n * @param[out] alias_ips     Mảng 2 chiều lưu danh sách các chuỗi IP phụ.\n * @param[in]  max_aliases   Số lượng IP phụ tối đa mảng có thể chứa.\n * @param[out] alias_count   Con trỏ nhận số lượng IP phụ thực tế tìm được.\n *\n * @return Kết quả phân giải (int):\n *         - `1`: Phân giải thành công, tìm thấy ít nhất 1 IP.\n *         - `0`: Tên miền không tồn tại hoặc không tìm thấy thông tin.\n */\nint resolve_domain(const char *domain, char *official_ip, char alias_ips[][16], int max_aliases, int *alias_count);\n\n/**\n * @brief Phân giải ngược địa chỉ IP thành tên miền chính thức và các bí danh (alias).\n *\n * Chuyển chuỗi IP sang dạng nhị phân với inet_pton() rồi gọi gethostbyaddr()"
+    },
+    {
+      "path": "assignment 4\\client.c",
+      "language": "C",
+      "total_lines": 124,
+      "code_lines": 78,
+      "key_imports": [
+        "#include \"protocol.h\""
+      ],
+      "preview": "/**\n * @file client.c\n * @brief Chương trình UDP Client gửi nhận dữ liệu và chat qua Server.\n *\n * Cấu trúc code mô phỏng theo chuẩn bài giảng UDP Client (Step 1, Step 2, Step 3).\n * Sinh viên: DoPhuHung - MSSV: 20235738\n */\n\n#include \"protocol.h\"\n\nint main(int argc, char *argv[]) {\n    int client_sock;                 /* Socket descriptor của client */\n    struct in_addr ip_addr;          /* Địa chỉ IP phân giải của server */\n    int port;                        /* Cổng của server */\n    struct sockaddr_in server_addr;  /* Cấu trúc lưu thông tin địa chỉ server đích */\n    socklen_t sin_size;              /* Kích thước cấu trúc sockaddr_in */\n    char buff[BUFFER_SIZE];          /* Bộ đệm lưu dữ liệu gửi và nhận */\n\n    /* =========================================================================\n     * Step 1: Kiểm tra tham số dòng lệnh và khởi tạo socket UDP\n     * ========================================================================= */\n    if (argc != 3) {\n        fprintf(stderr, \"Usage: %s <IPAddress> <PortNumber>\\nExample: %s 127.0.0.1 5500\\n\",\n                argv[0], argv[0]);\n        return 1;\n    }\n\n    if (!parse_and_validate_ip(argv[1], &ip_addr)) {\n        fprintf(stderr, \"Error: Invalid IP address '%s'.\\n\", argv[1]);\n        return 1;"
+    },
+    {
+      "path": "assignment 4\\grade_hw4.sh",
+      "language": "Shell Script (Bash)",
+      "total_lines": 461,
+      "code_lines": 335,
+      "key_imports": [],
+      "preview": "#!/usr/bin/env bash\n# ==============================================================================\n# Script chấm điểm và đánh giá tự động bài tập HW4 (Lập trình mạng - IT4062)\n# Chương trình UDP Socket Chat 2 Clients & Kiểm tra tính hợp lệ của chuỗi\n#\n# Cách sử dụng:\n#   ./grade_hw4.sh                             (Tự động nhận diện bài làm/zip)\n#   ./grade_hw4.sh NguyenVanA_20161234_HW4.zip (Chấm file zip nộp bài)\n#   ./grade_hw4.sh ./server ./client           (Chấm trực tiếp file thực thi)\n# ==============================================================================\n\nRED='\\033[0;31m'\nGREEN='\\033[0;32m'\nYELLOW='\\033[1;33m'\nBLUE='\\033[0;34m'\nCYAN='\\033[0;36m'\nMAGENTA='\\033[0;35m'\nBOLD='\\033[1m'\nNC='\\033[0m' # No Color\n\nTOTAL_SCORE=0.0\nMAX_SCORE=10.0\nTESTS_PASSED=0\nTESTS_TOTAL=5\n\nTEMP_DIR=\"\"\n\ncleanup() {\n    # Dọn dẹp tiến trình nền nếu còn sót\n    if [ -n \"$SERVER_PID\" ] && kill -0 \"$SERVER_PID\" 2>/dev/null; then"
+    },
+    {
+      "path": "assignment 4\\protocol.c",
+      "language": "C",
+      "total_lines": 52,
+      "code_lines": 38,
+      "key_imports": [
+        "#include \"protocol.h\""
+      ],
+      "preview": "/**\n * @file protocol.c\n * @brief Cài đặt các hàm tiện ích mạng, kiểm tra chuỗi và địa chỉ IP/Port.\n *\n * Sinh viên: DoPhuHung - MSSV: 20235738\n */\n\n#include \"protocol.h\"\n\nint parse_and_validate_port(const char *str, int *port) {\n    if (!str || !*str) return 0;\n    char *endptr = NULL;\n    errno = 0;\n    long val = strtol(str, &endptr, 10);\n    if (*endptr != '\\0' || val < 1 || val > 65535) return 0;\n    if (port) *port = (int)val;\n    return 1;\n}\n\nint parse_and_validate_ip(const char *str, struct in_addr *addr) {\n    if (!str || !*str) return 0;\n    return inet_pton(AF_INET, str, addr) > 0;\n}\n\nint is_alphanumeric_str(const char *str) {\n    if (!str || !*str) return 0;\n    for (int i = 0; str[i]; i++) {\n        if (!isalnum((unsigned char)str[i])) return 0;\n    }\n    return 1;"
+    },
+    {
+      "path": "assignment 4\\protocol.h",
+      "language": "C/C++ Header",
+      "total_lines": 41,
+      "code_lines": 11,
+      "key_imports": [
+        "#include <stdio.h>",
+        "#include <stdlib.h>",
+        "#include <string.h>",
+        "#include <ctype.h>",
+        "#include <errno.h>",
+        "#include <unistd.h>",
+        "#include <arpa/inet.h>",
+        "#include <sys/socket.h>"
+      ],
+      "preview": "#ifndef PROTOCOL_H\n#define PROTOCOL_H\n\n/**\n * @file protocol.h\n * @brief Định nghĩa giao thức UDP Socket và các hàm tiện ích dùng chung.\n *\n * Sinh viên: DoPhuHung - MSSV: 20235738\n */\n\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <ctype.h>\n#include <errno.h>\n#include <unistd.h>\n#include <arpa/inet.h>\n#include <sys/socket.h>\n\n#define BUFFER_SIZE   2048\n#define MAX_CLIENTS   2\n#define CONNECT_TOKEN \"__CONNECT__\"\n#define ERR_INVALID   \"Error: String contains invalid characters! Only alphanumeric characters are allowed.\"\n#define ERR_FULL      \"Error: Server is full (maximum 2 clients reached).\"\n\n/** @brief Cấu trúc quản lý thông tin một Client kết nối */\ntypedef struct {\n    struct sockaddr_in addr;\n    int active;\n    int id;"
+    },
+    {
+      "path": "assignment 4\\server.c",
+      "language": "C",
+      "total_lines": 169,
+      "code_lines": 114,
+      "key_imports": [
+        "#include \"protocol.h\"",
+        "#include <signal.h>"
+      ],
+      "preview": "/**\n * @file server.c\n * @brief Chương trình UDP Server hỗ trợ Chat 2 Clients và lọc ký tự hợp lệ.\n *\n * Cấu trúc code mô phỏng theo chuẩn bài giảng UDP Server (Step 1, Step 2, Step 3).\n * Sinh viên: DoPhuHung - MSSV: 20235738\n */\n\n#include \"protocol.h\"\n#include <signal.h>\n\nstatic volatile sig_atomic_t server_running = 1;\n\nstatic void handle_signal(int sig) {\n    (void)sig;\n    server_running = 0;\n}\n\nint main(int argc, char *argv[]) {\n    int server_sock;                /* Socket descriptor của server */\n    int port;                       /* Cổng dịch vụ lắng nghe */\n    struct sockaddr_in server;      /* Địa chỉ của server */\n    struct sockaddr_in client;      /* Địa chỉ của client gửi gói tin đến */\n    socklen_t sin_size;             /* Kích thước cấu trúc sockaddr_in */\n    char buff[BUFFER_SIZE];         /* Bộ đệm nhận và gửi dữ liệu */\n    ssize_t bytes_received;         /* Số byte thực tế nhận được */\n    ClientSlot clients[MAX_CLIENTS];/* Danh sách quản lý 2 client slots */\n\n    /* =========================================================================\n     * Step 1: Kiểm tra tham số dòng lệnh và khởi tạo socket UDP"
+    },
+    {
+      "path": "assignment 4\\test_hw4.py",
+      "language": "Python",
+      "total_lines": 331,
+      "code_lines": 256,
+      "key_imports": [
+        "import subprocess",
+        "import os",
+        "import sys",
+        "import time",
+        "import socket",
+        "import signal"
+      ],
+      "preview": "#!/usr/bin/env python3\n# -*- coding: utf-8 -*-\n\"\"\"\nTest Suite tự động cho bài tập HW4 (IT4062 - Lập trình mạng)\nỨng dụng Socket UDP Chat 2 Clients với kiểm tra tính hợp lệ xâu ký tự\n\"\"\"\n\nimport subprocess\nimport os\nimport sys\nimport time\nimport socket\nimport signal\n\nWORK_DIR = os.path.dirname(os.path.abspath(__file__))\nSERVER_BIN = os.path.join(WORK_DIR, \"server\")\nCLIENT_BIN = os.path.join(WORK_DIR, \"client\")\n\ndef get_free_port():\n    \"\"\"Tìm một cổng UDP còn trống trong hệ thống\"\"\"\n    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:\n        s.bind(('', 0))\n        return s.getsockname()[1]\n\ndef test_compilation():\n    print(\"\\n--- Test 1: Kiểm tra biên dịch Makefile (2.0đ) ---\")\n    proc_clean = subprocess.run([\"make\", \"clean\"], cwd=WORK_DIR, capture_output=True, text=True)\n    assert proc_clean.returncode == 0, f\"make clean thất bại: {proc_clean.stderr}\"\n\n    proc_make = subprocess.run([\"make\", \"all\"], cwd=WORK_DIR, capture_output=True, text=True)"
+    },
+    {
+      "path": "assignment 4\\demo\\client.c",
+      "language": "C",
+      "total_lines": 134,
+      "code_lines": 39,
+      "key_imports": [
+        "#include <stdio.h>          /* Thư viện vào/ra chuẩn: printf, perror, fgets */",
+        "#include <stdlib.h>         /* Thư viện chuẩn: exit, malloc, free */",
+        "#include <sys/types.h>      /* Các kiểu dữ liệu hệ thống */",
+        "#include <sys/socket.h>     /* Các hàm và cấu trúc socket: socket, sendto, recvfrom */",
+        "#include <netinet/in.h>     /* Các cấu trúc địa chỉ Internet: sockaddr_in, in_addr */",
+        "#include <arpa/inet.h>      /* Các hàm chuyển đổi địa chỉ: htons, inet_addr */",
+        "#include <string.h>         /* Thao tác chuỗi và bộ nhớ: memset, bzero, strlen */",
+        "#include <unistd.h>         /* Các lời gọi hệ thống chuẩn: close */"
+      ],
+      "preview": "/*\n * UDP Echo Client\n * \n * Mô tả:\n *   Chương trình UDP Client gửi một chuỗi văn bản do người dùng nhập từ bàn phím\n *   đến UDP Server (địa chỉ 127.0.0.1, cổng 5550), sau đó chờ nhận và hiển thị\n *   thông điệp phản hồi (echo) từ server.\n */\n\n#include <stdio.h>          /* Thư viện vào/ra chuẩn: printf, perror, fgets */\n#include <stdlib.h>         /* Thư viện chuẩn: exit, malloc, free */\n#include <sys/types.h>      /* Các kiểu dữ liệu hệ thống */\n#include <sys/socket.h>     /* Các hàm và cấu trúc socket: socket, sendto, recvfrom */\n#include <netinet/in.h>     /* Các cấu trúc địa chỉ Internet: sockaddr_in, in_addr */\n#include <arpa/inet.h>      /* Các hàm chuyển đổi địa chỉ: htons, inet_addr */\n#include <string.h>         /* Thao tác chuỗi và bộ nhớ: memset, bzero, strlen */\n#include <unistd.h>         /* Các lời gọi hệ thống chuẩn: close */\n\n#define SERV_PORT 5550      /* Cổng của UDP Server cần kết nối */\n#define SERV_IP \"127.0.0.1\" /* Địa chỉ IP của Server (localhost) */\n#define BUFF_SIZE 1024      /* Kích thước bộ đệm chứa dữ liệu */\n\n/**\n * @brief Hàm chính thực thi UDP Echo Client.\n * \n * Chi tiết luồng xử lý:\n *   - Bước 1: Tạo socket UDP phía client với domain AF_INET và type SOCK_DGRAM.\n *   - Bước 2: Thiết lập thông tin địa chỉ server đích (IP SERV_IP, Port SERV_PORT).\n *   - Bước 3: Đọc chuỗi nhập từ bàn phím, gửi dữ liệu tới server qua sendto(),\n *             chờ nhận phản hồi qua recvfrom(), in kết quả và đóng socket."
+    },
+    {
+      "path": "assignment 4\\demo\\server.c",
+      "language": "C",
+      "total_lines": 141,
+      "code_lines": 38,
+      "key_imports": [
+        "#include <stdio.h>          /* Thư viện vào/ra chuẩn: printf, perror, fgets */",
+        "#include <stdlib.h>         /* Thư viện chuẩn: exit, malloc, free */",
+        "#include <sys/types.h>      /* Các kiểu dữ liệu hệ thống */",
+        "#include <sys/socket.h>     /* Các hàm và cấu trúc socket: socket, bind, recvfrom, sendto */",
+        "#include <netinet/in.h>     /* Các cấu trúc địa chỉ Internet: sockaddr_in, in_addr */",
+        "#include <arpa/inet.h>      /* Các hàm chuyển đổi địa chỉ mạng: htons, ntohs, inet_ntoa */",
+        "#include <string.h>         /* Thao tác chuỗi và bộ nhớ: memset, bzero */",
+        "#include <unistd.h>         /* Các lời gọi hệ thống chuẩn: close */"
+      ],
+      "preview": "/*\n * UDP Echo Server\n * \n * Mô tả:\n *   Chương trình UDP Server lắng nghe các gói tin từ client tại một cổng xác định (PORT 5550),\n *   in ra địa chỉ IP, cổng của client cùng nội dung nhận được, sau đó gửi phản hồi ngược lại\n *   cho client (Echo).\n */\n\n#include <stdio.h>          /* Thư viện vào/ra chuẩn: printf, perror, fgets */\n#include <stdlib.h>         /* Thư viện chuẩn: exit, malloc, free */\n#include <sys/types.h>      /* Các kiểu dữ liệu hệ thống */\n#include <sys/socket.h>     /* Các hàm và cấu trúc socket: socket, bind, recvfrom, sendto */\n#include <netinet/in.h>     /* Các cấu trúc địa chỉ Internet: sockaddr_in, in_addr */\n#include <arpa/inet.h>      /* Các hàm chuyển đổi địa chỉ mạng: htons, ntohs, inet_ntoa */\n#include <string.h>         /* Thao tác chuỗi và bộ nhớ: memset, bzero */\n#include <unistd.h>         /* Các lời gọi hệ thống chuẩn: close */\n\n#define PORT 5550          /* Cổng (Port) server sẽ mở để lắng nghe */ \n#define BUFF_SIZE 1024     /* Kích thước bộ đệm nhận/gửi dữ liệu */\n\n/**\n * @brief Hàm chính thực thi UDP Echo Server.\n * \n * Chi tiết luồng xử lý:\n *   - Bước 1: Tạo socket UDP với domain AF_INET và type SOCK_DGRAM.\n *   - Bước 2: Thiết lập cấu trúc sockaddr_in của server (IP INADDR_ANY, PORT 5550) và gọi bind().\n *   - Bước 3: Vào vòng lặp vô hạn để nhận gói tin từ client qua recvfrom(), in thông tin ra\n *             màn hình và phản hồi lại dữ liệu cho client qua sendto().\n * "
+    },
+    {
+      "path": "assignment 4\\HW4_TuChamDiem\\client.c",
+      "language": "C",
+      "total_lines": 124,
+      "code_lines": 78,
+      "key_imports": [
+        "#include \"protocol.h\""
+      ],
+      "preview": "/**\n * @file client.c\n * @brief Chương trình UDP Client gửi nhận dữ liệu và chat qua Server.\n *\n * Cấu trúc code mô phỏng theo chuẩn bài giảng UDP Client (Step 1, Step 2, Step 3).\n * Sinh viên: DoPhuHung - MSSV: 20235738\n */\n\n#include \"protocol.h\"\n\nint main(int argc, char *argv[]) {\n    int client_sock;                 /* Socket descriptor của client */\n    struct in_addr ip_addr;          /* Địa chỉ IP phân giải của server */\n    int port;                        /* Cổng của server */\n    struct sockaddr_in server_addr;  /* Cấu trúc lưu thông tin địa chỉ server đích */\n    socklen_t sin_size;              /* Kích thước cấu trúc sockaddr_in */\n    char buff[BUFFER_SIZE];          /* Bộ đệm lưu dữ liệu gửi và nhận */\n\n    /* =========================================================================\n     * Step 1: Kiểm tra tham số dòng lệnh và khởi tạo socket UDP\n     * ========================================================================= */\n    if (argc != 3) {\n        fprintf(stderr, \"Usage: %s <IPAddress> <PortNumber>\\nExample: %s 127.0.0.1 5500\\n\",\n                argv[0], argv[0]);\n        return 1;\n    }\n\n    if (!parse_and_validate_ip(argv[1], &ip_addr)) {\n        fprintf(stderr, \"Error: Invalid IP address '%s'.\\n\", argv[1]);\n        return 1;"
+    },
+    {
+      "path": "assignment 4\\HW4_TuChamDiem\\grade_hw4.sh",
+      "language": "Shell Script (Bash)",
+      "total_lines": 461,
+      "code_lines": 335,
+      "key_imports": [],
+      "preview": "#!/usr/bin/env bash\n# ==============================================================================\n# Script chấm điểm và đánh giá tự động bài tập HW4 (Lập trình mạng - IT4062)\n# Chương trình UDP Socket Chat 2 Clients & Kiểm tra tính hợp lệ của chuỗi\n#\n# Cách sử dụng:\n#   ./grade_hw4.sh                             (Tự động nhận diện bài làm/zip)\n#   ./grade_hw4.sh NguyenVanA_20161234_HW4.zip (Chấm file zip nộp bài)\n#   ./grade_hw4.sh ./server ./client           (Chấm trực tiếp file thực thi)\n# ==============================================================================\n\nRED='\\033[0;31m'\nGREEN='\\033[0;32m'\nYELLOW='\\033[1;33m'\nBLUE='\\033[0;34m'\nCYAN='\\033[0;36m'\nMAGENTA='\\033[0;35m'\nBOLD='\\033[1m'\nNC='\\033[0m' # No Color\n\nTOTAL_SCORE=0.0\nMAX_SCORE=10.0\nTESTS_PASSED=0\nTESTS_TOTAL=5\n\nTEMP_DIR=\"\"\n\ncleanup() {\n    # Dọn dẹp tiến trình nền nếu còn sót\n    if [ -n \"$SERVER_PID\" ] && kill -0 \"$SERVER_PID\" 2>/dev/null; then"
+    },
+    {
+      "path": "assignment 4\\HW4_TuChamDiem\\protocol.c",
+      "language": "C",
+      "total_lines": 52,
+      "code_lines": 38,
+      "key_imports": [
+        "#include \"protocol.h\""
+      ],
+      "preview": "/**\n * @file protocol.c\n * @brief Cài đặt các hàm tiện ích mạng, kiểm tra chuỗi và địa chỉ IP/Port.\n *\n * Sinh viên: DoPhuHung - MSSV: 20235738\n */\n\n#include \"protocol.h\"\n\nint parse_and_validate_port(const char *str, int *port) {\n    if (!str || !*str) return 0;\n    char *endptr = NULL;\n    errno = 0;\n    long val = strtol(str, &endptr, 10);\n    if (*endptr != '\\0' || val < 1 || val > 65535) return 0;\n    if (port) *port = (int)val;\n    return 1;\n}\n\nint parse_and_validate_ip(const char *str, struct in_addr *addr) {\n    if (!str || !*str) return 0;\n    return inet_pton(AF_INET, str, addr) > 0;\n}\n\nint is_alphanumeric_str(const char *str) {\n    if (!str || !*str) return 0;\n    for (int i = 0; str[i]; i++) {\n        if (!isalnum((unsigned char)str[i])) return 0;\n    }\n    return 1;"
+    },
+    {
+      "path": "assignment 4\\HW4_TuChamDiem\\protocol.h",
+      "language": "C/C++ Header",
+      "total_lines": 41,
+      "code_lines": 11,
+      "key_imports": [
+        "#include <stdio.h>",
+        "#include <stdlib.h>",
+        "#include <string.h>",
+        "#include <ctype.h>",
+        "#include <errno.h>",
+        "#include <unistd.h>",
+        "#include <arpa/inet.h>",
+        "#include <sys/socket.h>"
+      ],
+      "preview": "#ifndef PROTOCOL_H\n#define PROTOCOL_H\n\n/**\n * @file protocol.h\n * @brief Định nghĩa giao thức UDP Socket và các hàm tiện ích dùng chung.\n *\n * Sinh viên: DoPhuHung - MSSV: 20235738\n */\n\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <ctype.h>\n#include <errno.h>\n#include <unistd.h>\n#include <arpa/inet.h>\n#include <sys/socket.h>\n\n#define BUFFER_SIZE   2048\n#define MAX_CLIENTS   2\n#define CONNECT_TOKEN \"__CONNECT__\"\n#define ERR_INVALID   \"Error: String contains invalid characters! Only alphanumeric characters are allowed.\"\n#define ERR_FULL      \"Error: Server is full (maximum 2 clients reached).\"\n\n/** @brief Cấu trúc quản lý thông tin một Client kết nối */\ntypedef struct {\n    struct sockaddr_in addr;\n    int active;\n    int id;"
+    },
+    {
+      "path": "assignment 4\\HW4_TuChamDiem\\server.c",
+      "language": "C",
+      "total_lines": 169,
+      "code_lines": 114,
+      "key_imports": [
+        "#include \"protocol.h\"",
+        "#include <signal.h>"
+      ],
+      "preview": "/**\n * @file server.c\n * @brief Chương trình UDP Server hỗ trợ Chat 2 Clients và lọc ký tự hợp lệ.\n *\n * Cấu trúc code mô phỏng theo chuẩn bài giảng UDP Server (Step 1, Step 2, Step 3).\n * Sinh viên: DoPhuHung - MSSV: 20235738\n */\n\n#include \"protocol.h\"\n#include <signal.h>\n\nstatic volatile sig_atomic_t server_running = 1;\n\nstatic void handle_signal(int sig) {\n    (void)sig;\n    server_running = 0;\n}\n\nint main(int argc, char *argv[]) {\n    int server_sock;                /* Socket descriptor của server */\n    int port;                       /* Cổng dịch vụ lắng nghe */\n    struct sockaddr_in server;      /* Địa chỉ của server */\n    struct sockaddr_in client;      /* Địa chỉ của client gửi gói tin đến */\n    socklen_t sin_size;             /* Kích thước cấu trúc sockaddr_in */\n    char buff[BUFFER_SIZE];         /* Bộ đệm nhận và gửi dữ liệu */\n    ssize_t bytes_received;         /* Số byte thực tế nhận được */\n    ClientSlot clients[MAX_CLIENTS];/* Danh sách quản lý 2 client slots */\n\n    /* =========================================================================\n     * Step 1: Kiểm tra tham số dòng lệnh và khởi tạo socket UDP"
+    },
+    {
+      "path": "assignment 4\\HW4_TuChamDiem\\test_hw4.py",
+      "language": "Python",
+      "total_lines": 331,
+      "code_lines": 256,
+      "key_imports": [
+        "import subprocess",
+        "import os",
+        "import sys",
+        "import time",
+        "import socket",
+        "import signal"
+      ],
+      "preview": "#!/usr/bin/env python3\n# -*- coding: utf-8 -*-\n\"\"\"\nTest Suite tự động cho bài tập HW4 (IT4062 - Lập trình mạng)\nỨng dụng Socket UDP Chat 2 Clients với kiểm tra tính hợp lệ xâu ký tự\n\"\"\"\n\nimport subprocess\nimport os\nimport sys\nimport time\nimport socket\nimport signal\n\nWORK_DIR = os.path.dirname(os.path.abspath(__file__))\nSERVER_BIN = os.path.join(WORK_DIR, \"server\")\nCLIENT_BIN = os.path.join(WORK_DIR, \"client\")\n\ndef get_free_port():\n    \"\"\"Tìm một cổng UDP còn trống trong hệ thống\"\"\"\n    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:\n        s.bind(('', 0))\n        return s.getsockname()[1]\n\ndef test_compilation():\n    print(\"\\n--- Test 1: Kiểm tra biên dịch Makefile (2.0đ) ---\")\n    proc_clean = subprocess.run([\"make\", \"clean\"], cwd=WORK_DIR, capture_output=True, text=True)\n    assert proc_clean.returncode == 0, f\"make clean thất bại: {proc_clean.stderr}\"\n\n    proc_make = subprocess.run([\"make\", \"all\"], cwd=WORK_DIR, capture_output=True, text=True)"
+    }
+  ],
+  "slides_and_docs": [
+    {
+      "path": "README.md",
+      "format": "Markdown Notes / Outline",
+      "size_bytes": 32,
+      "content_preview": "# IT4062-Thuc-hanh-lap-trinh-MMT"
+    },
+    {
+      "path": "assignment 1\\user.txt",
+      "format": "Text Notes",
+      "size_bytes": 72,
+      "content_preview": "Hedspi:hedpsi2026:1:10\nsoict:soictfit:0:8\nHust:hust123:0:4\nhoang:ok:0:0\n"
+    },
+    {
+      "path": "assignment 4\\HUONG_DAN_TU_CHAM.md",
+      "format": "Markdown Notes / Outline",
+      "size_bytes": 2941,
+      "content_preview": "# HƯỚNG DẪN TỰ CHẤM ĐIỂM BÀI TẬP HW4 (IT4062 - LẬP TRÌNH MẠNG)\n\nGói công cụ này giúp sinh viên tự kiểm thử bài tập HW4 (ứng dụng mạng UDP Socket Chat 2 Clients) trước khi nộp bài.\n\n---\n\n## 1. Thành phần trong gói tự chấm\n- `grade_hw4.sh`: Script bash tự động kiểm thử và chấm điểm theo thang điểm 10.0.\n- `test_hw4.py`: Bộ kiểm thử tự động toàn diện bằng Python (sử dụng sockets và IPC subprocess).\n- `server_sample` & `client_sample`: File thực thi mẫu chuẩn của đề bài để đối chiếu.\n- `HUONG_DAN_TU_CHAM.md`: Tài liệu hướng dẫn sử dụng công cụ chấm.\n- `README.md`: Tài liệu mô tả kỹ thuật và kiến trúc hệ thống.\n\n---\n\n## 2. Cách sử dụng\n\n### Cách 1: Tự động chấm bài làm trong thư mục hiện tại\n```bash\nchmod +x grade_hw4.sh\n./grade_hw4.sh\n```\n\n### Cách 2: Chấm trực tiếp 2 file thực thi `./server` và `./client`\n```bash\n./grade_hw4.sh ./server ./client\n```\n\n### Cách 3: Chấm file zip nộp bài của bạn (Khuyên dùng trước khi nộp)\n```bash\n./grade_hw4.sh NguyenVanA_20161234_HW4.zip\n```\n\n### Cách 4: Chạy bộ kiểm thử chuyên sâu với Python\n```bash\npython3 test_hw4.py\n```\n\n---\n\n## 3. Thang điểm đánh giá (Tổng 10.0 điểm)\n\n| Thành phần | Điểm | Tiêu chí đánh giá |\n| :--- | :---: | :--- |\n| **Makefile & Cấu trúc** | **2.0đ** | Định dạng tên zip chuẩn `HotenSV_MSSV_HW4.zip`. Makefile biên dịch ra đúng 2 file `server` và `client` không có cảnh báo/lỗi (`-Wall -Wextra`). |\n| **Test 1: Tham số dòng lệnh** | **1.0đ** | Xử lý đúng số lượng tham số, kiểm tra cổng hợp lệ (1-65535) và địa chỉ IPv4 hợp lệ. Thoát với mã lỗi khác 0 khi tham số sai. |\n| **Test 2: Giao tiếp 2 Clients** | **2.5đ** | 2 Client gửi chuỗi hợp lệ (chỉ gồm chữ cái và chữ số). Server hiển thị nội dung và chuyển tiếp xâu sang Client đối diện kèm IP và Port của Client gửi. |\n| **Test 3: Lọc ký tự không hợp lệ** | **2.0đ** | Chuỗi chứa dấu cách, ký tự đặc biệt: Server gửi thông báo lỗi về Client gửi, Client đối diện không nhận được, và **tuyệt đối không hiển thị kết quả phía Server**. |\n| **Test 4: Kết thúc với @ và #** | **1.5đ*"
+    },
+    {
+      "path": "assignment 4\\instruction.txt",
+      "format": "Text Notes",
+      "size_bytes": 3440,
+      "content_preview": "Instructions\nHạn nộp: cuối buổi học hiện tại, điểm cộng cho các sinh viên nộp bài đúng và sớm nhất\nYêu cầu nộp bài:\nTạo Makefile để biên dịch  \nĐóng gói tất cả file mã nguồn và Makefile vào một file nén có tên theo định dạnh  \n\nHotenSV_MSSV_HW1.zip. Ví dụ: NguyenVanA_20161234_HW4.zip  \n\nNộp bài theo quy định  \n\nTạo ra ứng dụng cung cấp mạng sử dụng UDP socket với các yêu cầu sau\nPhía Server\nChạy ở số hiệu cổng bất kỳ theo tham số dòng lệnh như sau:\n            ./server PortNumber (Ví dụ ./server 5500)\nCho phép làm việc với hứa ký tự không phải là chữ cái hoặc chữ số, gửi lại thông báo lỗi (Không hiển thị kết quả phía server)\nPhía Client:\n•     Kết nối tới server. Sử dụng tham số dòng lệnh cho địa chỉ IP và số hiệu cổng của\nserver kết nối tới. Cú pháp:\n        ./client IPAddress PortNumber (Ví dụ: ./client 127.0.0.1 5500)\n•     Cho phép người dùng nhập xâu bất kỳ từ bàn phím và gửi cho server\n•     Nhận kết quả của client khác (client thứ 2) từ server và hiển thị nội dung\n•     Chức năng lặp lại cho tới khi người dung nhập xâu @ hoặc #.\n\nLưu ý: Tạo Makefile với tên file thực thi sau khi biên dịch là server và client\n2. Bảng tổng hợp Đầu vào & Đầu ra\nPhía Server (./server <PortNumber>)\n1\tStart Server\t./server 5500\tBanner: [Server] UDP Server is running on port 5500...\tNone\n2\tInvalid / Missing CLI arguments\t./server or ./server abc or ./server 99999\tUsage: ./server <PortNumber>\nError: Invalid port number ... (Exit code != 0)\tNone\n3\tClient 1 connects\tUDP init packet from 127.0.0.1:50001\t[Server] Client 1 connected from 127.0.0.1:50001\tNone\n4\tClient 2 connects\tUDP init packet from 127.0.0.1:60089\t[Server] Client 2 connected from 127.0.0.1:60089\tNone\n5\tValid alphanumeric string received\tFrom Client 1 (127.0.0.1:50001): Hello123\tDisplay on server:\n[Client 1 (127.0.0.1:50001)]: Hello123\tForward to Client 2:\n[127.0.0.1:50001]: Hello123\n6\tInvalid string (contains spaces, symbols)\tFrom Client 1: hello world or Test!@#\tNO DISPLAY ON SERVER (strictly compliant with requirements)"
+    },
+    {
+      "path": "assignment 4\\README.md",
+      "format": "Markdown Notes / Outline",
+      "size_bytes": 5819,
+      "content_preview": "# BÀI TẬP TUẦN 4 – IT4062 / IT4062E: ỨNG DỤNG UDP SOCKET CHAT 2 CLIENTS\n\n## 1. Giới thiệu\nBài tập yêu cầu xây dựng ứng dụng mạng mô hình Client - Server sử dụng **UDP Socket (`SOCK_DGRAM`)** trong ngôn ngữ C (tuân thủ chuẩn POSIX/Linux).\n\nỨng dụng gồm hai chương trình thực thi:\n1. **`server`**: Lắng nghe và tiếp nhận thông điệp từ tối đa **2 clients**, chuyển tiếp chuỗi nhận được từ Client này sang Client kia (kèm theo thông tin IP và Port của Client gửi). Đồng thời kiểm tra tính hợp lệ của chuỗi: nếu chứa ký tự không phải chữ cái hoặc chữ số thì phản hồi thông báo lỗi và **không hiển thị kết quả phía server**.\n2. **`client`**: Cho phép người dùng nhập xâu ký tự từ bàn phím gửi lên server, nhận và hiển thị nội dung từ Client khác do server chuyển tiếp. Lặp lại cho đến khi người dùng nhập chuỗi `@` hoặc `#`.\n\n---\n\n## 2. Cấu trúc thư mục mã nguồn\n```\nHW4/\n├── Makefile             # Cấu hình biên dịch server, client và đóng gói bài nộp\n├── protocol.h           # Định nghĩa hằng số, cấu trúc dữ liệu và khai báo hàm tiện ích\n├── protocol.c           # Cài đặt hàm kiểm tra chuỗi (isalnum), validate IP/Port, định dạng địa chỉ\n├── server.c             # Cài đặt UDP Server: quản lý 2 client slots, lọc ký tự, chuyển tiếp tin nhắn\n├── client.c             # Cài đặt UDP Client: multiplexing I/O với select(), nhập/xuất bất đồng bộ\n├── test_hw4.py          # Bộ kiểm thử tự động toàn diện bằng Python\n├── grade_hw4.sh         # Script bash chấm điểm và đánh giá tự động theo thang 10.0\n├── HUONG_DAN_TU_CHAM.md # Hướng dẫn sinh viên tự kiểm thử và chấm điểm\n└── README.md            # Tài liệu kỹ thuật chi tiết của bài tập\n```\n\n---\n\n## 3. Hướng dẫn biên dịch và dọn dẹp\nĐể biên dịch cả 2 chương trình `server` và `client`:\n```bash\nmake\n# hoặc\nmake all\n```\nTrình biên dịch `gcc` sẽ chạy với các cờ nghiêm ngặt: `-Wall -Wextra -std=c99 -D_DEFAULT_SOURCE -D_GNU_SOURCE`.\n\nĐể dọn dẹp các file đối tượng (`*.o`), file thực thi và file nén zip:\n```bash\nmake clean\n```\n\n---\n\n## 4. Hướng dẫn chạy ch"
+    },
+    {
+      "path": "assignment 4\\HW4_TuChamDiem\\HUONG_DAN_TU_CHAM.md",
+      "format": "Markdown Notes / Outline",
+      "size_bytes": 2941,
+      "content_preview": "# HƯỚNG DẪN TỰ CHẤM ĐIỂM BÀI TẬP HW4 (IT4062 - LẬP TRÌNH MẠNG)\n\nGói công cụ này giúp sinh viên tự kiểm thử bài tập HW4 (ứng dụng mạng UDP Socket Chat 2 Clients) trước khi nộp bài.\n\n---\n\n## 1. Thành phần trong gói tự chấm\n- `grade_hw4.sh`: Script bash tự động kiểm thử và chấm điểm theo thang điểm 10.0.\n- `test_hw4.py`: Bộ kiểm thử tự động toàn diện bằng Python (sử dụng sockets và IPC subprocess).\n- `server_sample` & `client_sample`: File thực thi mẫu chuẩn của đề bài để đối chiếu.\n- `HUONG_DAN_TU_CHAM.md`: Tài liệu hướng dẫn sử dụng công cụ chấm.\n- `README.md`: Tài liệu mô tả kỹ thuật và kiến trúc hệ thống.\n\n---\n\n## 2. Cách sử dụng\n\n### Cách 1: Tự động chấm bài làm trong thư mục hiện tại\n```bash\nchmod +x grade_hw4.sh\n./grade_hw4.sh\n```\n\n### Cách 2: Chấm trực tiếp 2 file thực thi `./server` và `./client`\n```bash\n./grade_hw4.sh ./server ./client\n```\n\n### Cách 3: Chấm file zip nộp bài của bạn (Khuyên dùng trước khi nộp)\n```bash\n./grade_hw4.sh NguyenVanA_20161234_HW4.zip\n```\n\n### Cách 4: Chạy bộ kiểm thử chuyên sâu với Python\n```bash\npython3 test_hw4.py\n```\n\n---\n\n## 3. Thang điểm đánh giá (Tổng 10.0 điểm)\n\n| Thành phần | Điểm | Tiêu chí đánh giá |\n| :--- | :---: | :--- |\n| **Makefile & Cấu trúc** | **2.0đ** | Định dạng tên zip chuẩn `HotenSV_MSSV_HW4.zip`. Makefile biên dịch ra đúng 2 file `server` và `client` không có cảnh báo/lỗi (`-Wall -Wextra`). |\n| **Test 1: Tham số dòng lệnh** | **1.0đ** | Xử lý đúng số lượng tham số, kiểm tra cổng hợp lệ (1-65535) và địa chỉ IPv4 hợp lệ. Thoát với mã lỗi khác 0 khi tham số sai. |\n| **Test 2: Giao tiếp 2 Clients** | **2.5đ** | 2 Client gửi chuỗi hợp lệ (chỉ gồm chữ cái và chữ số). Server hiển thị nội dung và chuyển tiếp xâu sang Client đối diện kèm IP và Port của Client gửi. |\n| **Test 3: Lọc ký tự không hợp lệ** | **2.0đ** | Chuỗi chứa dấu cách, ký tự đặc biệt: Server gửi thông báo lỗi về Client gửi, Client đối diện không nhận được, và **tuyệt đối không hiển thị kết quả phía Server**. |\n| **Test 4: Kết thúc với @ và #** | **1.5đ*"
+    },
+    {
+      "path": "assignment 4\\HW4_TuChamDiem\\instruction.txt",
+      "format": "Text Notes",
+      "size_bytes": 3440,
+      "content_preview": "Instructions\nHạn nộp: cuối buổi học hiện tại, điểm cộng cho các sinh viên nộp bài đúng và sớm nhất\nYêu cầu nộp bài:\nTạo Makefile để biên dịch  \nĐóng gói tất cả file mã nguồn và Makefile vào một file nén có tên theo định dạnh  \n\nHotenSV_MSSV_HW1.zip. Ví dụ: NguyenVanA_20161234_HW4.zip  \n\nNộp bài theo quy định  \n\nTạo ra ứng dụng cung cấp mạng sử dụng UDP socket với các yêu cầu sau\nPhía Server\nChạy ở số hiệu cổng bất kỳ theo tham số dòng lệnh như sau:\n            ./server PortNumber (Ví dụ ./server 5500)\nCho phép làm việc với hứa ký tự không phải là chữ cái hoặc chữ số, gửi lại thông báo lỗi (Không hiển thị kết quả phía server)\nPhía Client:\n•     Kết nối tới server. Sử dụng tham số dòng lệnh cho địa chỉ IP và số hiệu cổng của\nserver kết nối tới. Cú pháp:\n        ./client IPAddress PortNumber (Ví dụ: ./client 127.0.0.1 5500)\n•     Cho phép người dùng nhập xâu bất kỳ từ bàn phím và gửi cho server\n•     Nhận kết quả của client khác (client thứ 2) từ server và hiển thị nội dung\n•     Chức năng lặp lại cho tới khi người dung nhập xâu @ hoặc #.\n\nLưu ý: Tạo Makefile với tên file thực thi sau khi biên dịch là server và client\n2. Bảng tổng hợp Đầu vào & Đầu ra\nPhía Server (./server <PortNumber>)\n1\tStart Server\t./server 5500\tBanner: [Server] UDP Server is running on port 5500...\tNone\n2\tInvalid / Missing CLI arguments\t./server or ./server abc or ./server 99999\tUsage: ./server <PortNumber>\nError: Invalid port number ... (Exit code != 0)\tNone\n3\tClient 1 connects\tUDP init packet from 127.0.0.1:50001\t[Server] Client 1 connected from 127.0.0.1:50001\tNone\n4\tClient 2 connects\tUDP init packet from 127.0.0.1:60089\t[Server] Client 2 connected from 127.0.0.1:60089\tNone\n5\tValid alphanumeric string received\tFrom Client 1 (127.0.0.1:50001): Hello123\tDisplay on server:\n[Client 1 (127.0.0.1:50001)]: Hello123\tForward to Client 2:\n[127.0.0.1:50001]: Hello123\n6\tInvalid string (contains spaces, symbols)\tFrom Client 1: hello world or Test!@#\tNO DISPLAY ON SERVER (strictly compliant with requirements)"
+    },
+    {
+      "path": "assignment 4\\HW4_TuChamDiem\\README.md",
+      "format": "Markdown Notes / Outline",
+      "size_bytes": 5819,
+      "content_preview": "# BÀI TẬP TUẦN 4 – IT4062 / IT4062E: ỨNG DỤNG UDP SOCKET CHAT 2 CLIENTS\n\n## 1. Giới thiệu\nBài tập yêu cầu xây dựng ứng dụng mạng mô hình Client - Server sử dụng **UDP Socket (`SOCK_DGRAM`)** trong ngôn ngữ C (tuân thủ chuẩn POSIX/Linux).\n\nỨng dụng gồm hai chương trình thực thi:\n1. **`server`**: Lắng nghe và tiếp nhận thông điệp từ tối đa **2 clients**, chuyển tiếp chuỗi nhận được từ Client này sang Client kia (kèm theo thông tin IP và Port của Client gửi). Đồng thời kiểm tra tính hợp lệ của chuỗi: nếu chứa ký tự không phải chữ cái hoặc chữ số thì phản hồi thông báo lỗi và **không hiển thị kết quả phía server**.\n2. **`client`**: Cho phép người dùng nhập xâu ký tự từ bàn phím gửi lên server, nhận và hiển thị nội dung từ Client khác do server chuyển tiếp. Lặp lại cho đến khi người dùng nhập chuỗi `@` hoặc `#`.\n\n---\n\n## 2. Cấu trúc thư mục mã nguồn\n```\nHW4/\n├── Makefile             # Cấu hình biên dịch server, client và đóng gói bài nộp\n├── protocol.h           # Định nghĩa hằng số, cấu trúc dữ liệu và khai báo hàm tiện ích\n├── protocol.c           # Cài đặt hàm kiểm tra chuỗi (isalnum), validate IP/Port, định dạng địa chỉ\n├── server.c             # Cài đặt UDP Server: quản lý 2 client slots, lọc ký tự, chuyển tiếp tin nhắn\n├── client.c             # Cài đặt UDP Client: multiplexing I/O với select(), nhập/xuất bất đồng bộ\n├── test_hw4.py          # Bộ kiểm thử tự động toàn diện bằng Python\n├── grade_hw4.sh         # Script bash chấm điểm và đánh giá tự động theo thang 10.0\n├── HUONG_DAN_TU_CHAM.md # Hướng dẫn sinh viên tự kiểm thử và chấm điểm\n└── README.md            # Tài liệu kỹ thuật chi tiết của bài tập\n```\n\n---\n\n## 3. Hướng dẫn biên dịch và dọn dẹp\nĐể biên dịch cả 2 chương trình `server` và `client`:\n```bash\nmake\n# hoặc\nmake all\n```\nTrình biên dịch `gcc` sẽ chạy với các cờ nghiêm ngặt: `-Wall -Wextra -std=c99 -D_DEFAULT_SOURCE -D_GNU_SOURCE`.\n\nĐể dọn dẹp các file đối tượng (`*.o`), file thực thi và file nén zip:\n```bash\nmake clean\n```\n\n---\n\n## 4. Hướng dẫn chạy ch"
+    }
+  ],
+  "config_and_env_files": [
+    {
+      "path": "assignment 1\\Makefile",
+      "type": "makefile",
+      "preview": "CC = gcc\nCFLAGS = -Wall -Wextra -std=c11 -g\nTARGET = user_manager\nSRCS = main.c user_manager.c\nOBJS = $(SRCS:.c=.o)\n\n# Thong tin sinh vien nop bai\nNAME = DoPhuHung\nMSSV = 20235738\nZIP_NAME = $(NAME)_$(MSSV)_HW1.zip\n\nall: $(TARGET)\n\n$(TARGET): $(OBJS)\n\t$(CC) $(CFLAGS) -o $@ $(OBJS)\n\n%.o: %.c user_manager.h\n\t$(CC) $(CFLAGS) -c $< -o $@\n\nrun: $(TARGET)\n\t./$(TARGET)\n\nclean:\n\trm -f $(OBJS) $(TARGET) *.zip\n\nzip: clean\n\tzip -r $(ZIP_NAME) *.c *.h Makefile user.txt\n\n.PHONY: all run clean zip\n"
+    },
+    {
+      "path": "assignment 2\\Makefile",
+      "type": "makefile",
+      "preview": "CC = gcc\nCFLAGS = -Wall -Wextra -std=c99 -D_DEFAULT_SOURCE -D_GNU_SOURCE\nTARGET = resolver\nSRCS = main.c network_utils.c resolver.c cloudflare_filter.c\nOBJS = $(SRCS:.c=.o)\nHEADERS = network_utils.h resolver.h cloudflare_filter.h\n\n# Thông tin sinh viên để đóng gói nộp bài\n# Có thể ghi đè qua lệnh: make zip NAME=HoVaTen MSSV=MaSoSinhVien\nifneq ($(origin NAME), command line)\nNAME = DoPhuHung\nendif\nifneq ($(origin MSSV), command line)\nMSSV = 20235738\nendif\nZIP_NAME = $(NAME)_$(MSSV)_HW2.zip\n\nall: $(TARGET)\n\n$(TARGET): $(OBJS)\n\t$(CC) $(CFLAGS) -o $@ $^\n\n%.o: %.c $(HEADERS)\n\t$(CC) $(CFLAGS) -c $< -o $@\n\nrun: $(TARGET)\n\t./$(TARGET) google.com\n\nclean:\n\trm -f $(OBJS) $(TARGET) *.zip\n\nzip: clean\n\tzip -r $(ZIP_NAME) *.c *.h Makefile\n\ntest: $(TARGET)\n\tbash grade_hw2.sh ./$(TARGET)\n\n.PHONY: all run clean zip test\n"
+    },
+    {
+      "path": "assignment 3\\Makefile",
+      "type": "makefile",
+      "preview": "CC     = gcc\nCFLAGS = -Wall -Wextra -std=c99 -D_DEFAULT_SOURCE -D_GNU_SOURCE\nLIBS   = -lcurl\nTARGET = resolver\n\n# Danh sách file nguồn (thêm crawler.c so với HW2)\nSRCS = main.c network_utils.c resolver.c cloudflare_filter.c crawler.c\nOBJS = $(SRCS:.c=.o)\nHEADERS = network_utils.h resolver.h cloudflare_filter.h crawler.h\n\n# Thông tin sinh viên (dùng cho lệnh make zip)\nNAME = DoPhuHung\nMSSV = 20235738\nZIP_NAME = $(NAME)_$(MSSV)_HW3.zip\n\nall: $(TARGET)\n\n$(TARGET): $(OBJS)\n\t$(CC) $(CFLAGS) -o $@ $^ $(LIBS)\n\n%.o: %.c $(HEADERS)\n\t$(CC) $(CFLAGS) -c $< -o $@\n\nrun: $(TARGET)\n\t./$(TARGET) youtube.com\n\ndocs:\n\tdoxygen Doxyfile\n\nclean:\n\trm -f $(OBJS) $(TARGET)\n\nzip: clean\n\tzip -r $(ZIP_NAME) *.c *.h Makefile\n\n.PHONY: all run clean zip docs\n"
+    },
+    {
+      "path": "assignment 4\\Makefile",
+      "type": "makefile",
+      "preview": "CC      = gcc\nCFLAGS  = -Wall -Wextra -std=c99 -D_DEFAULT_SOURCE -D_GNU_SOURCE\n\n# Danh sách các chương trình thực thi cần tạo\nTARGETS = server client\n\nCOMMON_SRCS = protocol.c\nCOMMON_OBJS = $(COMMON_SRCS:.c=.o)\nHEADERS     = protocol.h\n\nSERVER_SRCS = server.c $(COMMON_SRCS)\nSERVER_OBJS = server.o $(COMMON_OBJS)\n\nCLIENT_SRCS = client.c $(COMMON_SRCS)\nCLIENT_OBJS = client.o $(COMMON_OBJS)\n\nNAME     = DoPhuHung\nMSSV     = 20235738\nZIP_NAME = $(NAME)_$(MSSV)_HW4.zip\n\n# Mục tiêu mặc định: Biên dịch cả server và client\nall: $(TARGETS)\n\n# Biên dịch chương trình server\nserver: $(SERVER_OBJS)\n\t$(CC) $(CFLAGS) -o $@ $^\n\n# Biên dịch chương trình client\nclient: $(CLIENT_OBJS)\n\t$(CC) $(CFLAGS) -o $@ $^\n\n# Quy tắc biên dịch file nguồn thành file đối tượng .o\n%.o: %.c $(HEADERS)\n\t$(CC) $(CFLAGS) -c $< -o $@\n\nclean:\n\trm -f $(TARGETS) *.o *.log\n\nzip: clean\n\tzip -r $(ZIP_NAME) *.c *.h Makefile\ntest: all\n\tpython3 test_hw4.py\ngrade: all\n\tchmod +x grade_hw4.sh\n\t./grade_hw4.sh\n\n.PHONY: all clean zip test grade\n"
+    },
+    {
+      "path": "assignment 4\\demo\\Makefile",
+      "type": "makefile",
+      "preview": "CC = gcc\nCFLAGS = -Wall -Wextra -O2\n\nall: server client\n\nserver: server.c\n\t$(CC) $(CFLAGS) server.c -o server\n\nclient: client.c\n\t$(CC) $(CFLAGS) client.c -o client\n\nclean:\n\trm -f server client *.o\n\n.PHONY: all clean\n"
+    },
+    {
+      "path": "assignment 4\\HW4_TuChamDiem\\Makefile",
+      "type": "makefile",
+      "preview": "CC      = gcc\nCFLAGS  = -Wall -Wextra -std=c99 -D_DEFAULT_SOURCE -D_GNU_SOURCE\n\n# Danh sách các chương trình thực thi cần tạo\nTARGETS = server client\n\nCOMMON_SRCS = protocol.c\nCOMMON_OBJS = $(COMMON_SRCS:.c=.o)\nHEADERS     = protocol.h\n\nSERVER_SRCS = server.c $(COMMON_SRCS)\nSERVER_OBJS = server.o $(COMMON_OBJS)\n\nCLIENT_SRCS = client.c $(COMMON_SRCS)\nCLIENT_OBJS = client.o $(COMMON_OBJS)\n\n# Cấu hình thông tin sinh viên phục vụ đóng gói bài nộp\nNAME     = DoPhuHung\nMSSV     = 20235738\nZIP_NAME = $(NAME)_$(MSSV)_HW4.zip\n\n# Mục tiêu mặc định: Biên dịch cả server và client\nall: $(TARGETS)\n\n# Biên dịch chương trình server\nserver: $(SERVER_OBJS)\n\t$(CC) $(CFLAGS) -o $@ $^\n\n# Biên dịch chương trình client\nclient: $(CLIENT_OBJS)\n\t$(CC) $(CFLAGS) -o $@ $^\n\n# Quy tắc biên dịch file nguồn thành file đối tượng .o\n%.o: %.c $(HEADERS)\n\t$(CC) $(CFLAGS) -c $< -o $@\n\nclean:\n\trm -f $(TARGETS) *.o *.log\n\nzip: clean\n\tzip -r $(ZIP_NAME) *.c *.h Makefile\ntest: all\n\tpython3 test_hw4.py\ngrade: all\n\tchmod +x grade_hw4.sh\n\t./grade_hw4.sh\n\n.PHONY: all clean zip test grade\n"
+    }
+  ],
+  "entry_points": [],
+  "detected_ecosystems": [],
+  "summary": {
+    "total_source_files": 34,
+    "total_slide_doc_files": 8,
+    "total_configs": 6,
+    "primary_languages": [
+      [
+        "C",
+        19
+      ],
+      [
+        "C/C++ Header",
+        10
+      ],
+      [
+        "Shell Script (Bash)",
+        3
+      ],
+      [
+        "Python",
+        2
+      ]
+    ],
+    "identified_ecosystems": []
+  }
+}
