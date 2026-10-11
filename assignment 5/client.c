@@ -1,86 +1,158 @@
 /**
  * @file client.c
  * @brief Chương trình UDP Client đăng nhập và yêu cầu mã hóa mật khẩu SHA-256.
- *        Sinh viên: DoPhuHung - MSSV: 20235738
+ *
+ * Cấu trúc code được thiết kế cực kỳ ngắn gọn, dễ hiểu và tự nhiên:
+ * - Bước 1: Kiểm tra IP, Port và khởi tạo socket UDP
+ * - Bước 2: Vòng lặp đăng nhập (nhập username -> nhận "Insert password" -> nhập password -> nhận kết quả)
+ * - Bước 3: Vòng lặp mã hóa SHA-256 (nhập chuỗi -> nhận mã hash) cho tới khi nhập xâu rỗng hoặc 'bye'
  */
 
 #include "protocol.h"
-
-// Nhập dữ liệu từ bàn phím (hỗ trợ cả gõ tay lẫn script tự động)
-static int get_input(const char *prompt, char *buf, size_t size) {
-    if (prompt) { printf("%s", prompt); fflush(stdout); }
-    if (!fgets(buf, size, stdin)) return 0;
-    if (prompt && !isatty(fileno(stdin))) printf("%s", buf);
-    trim_newline(buf);
-    return 1;
-}
-
-// Gửi thông điệp và nhận phản hồi từ Server qua UDP
-static int send_and_recv(int sock, const struct sockaddr_in *srv, const char *msg, char *res, size_t size) {
-    if (sendto(sock, msg, strlen(msg), 0, (struct sockaddr *)srv, sizeof(*srv)) < 0) return -1;
-    ssize_t n = recvfrom(sock, res, size - 1, 0, NULL, NULL);
-    if (n < 0) return -1;
-    res[n] = '\0';
-    trim_newline(res);
-    return 0;
-}
 
 int main(int argc, char *argv[]) {
     struct in_addr server_ip;
     int port;
 
-    if (argc != 3 || !validate_ip(argv[1], &server_ip) || !validate_port(argv[2], &port)) {
-        fprintf(stderr, "Usage: %s <IPAddress> <PortNumber>\n", argv[0]);
+    /* =========================================================================
+     * BƯỚC 1: Kiểm tra tham số dòng lệnh và khởi tạo UDP Socket
+     * ========================================================================= */
+    if (argc != 3) {
+        fprintf(stderr, "Usage: %s <IPAddress> <PortNumber>\nExample: %s 127.0.0.1 5500\n", argv[0], argv[0]);
+        return 1;
+    }
+
+    if (!validate_ip(argv[1], &server_ip)) {
+        fprintf(stderr, "Error: Invalid IP address '%s'.\n", argv[1]);
+        return 1;
+    }
+
+    if (!validate_port(argv[2], &port)) {
+        fprintf(stderr, "Error: Invalid port number '%s'. Port must be between 1 and 65535.\n", argv[2]);
         return 1;
     }
 
     int client_sock = socket(AF_INET, SOCK_DGRAM, 0);
     if (client_sock < 0) {
-        perror("socket error");
+        perror("Error creating UDP socket");
         return 1;
     }
 
+    /* Đặt thời gian chờ nhận phản hồi 5s để tránh treo tiến trình */
     struct timeval tv = { .tv_sec = 5, .tv_usec = 0 };
     setsockopt(client_sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
 
-    struct sockaddr_in srv_addr = {
-        .sin_family = AF_INET,
-        .sin_port = htons((uint16_t)port),
-        .sin_addr = server_ip
-    };
+    struct sockaddr_in server_addr;
+    memset(&server_addr, 0, sizeof(server_addr));
+    server_addr.sin_family = AF_INET;
+    server_addr.sin_port = htons((uint16_t)port);
+    server_addr.sin_addr = server_ip;
+    socklen_t server_len = sizeof(server_addr);
 
-    char buff[BUFFER_SIZE], res[BUFFER_SIZE];
+    char send_buff[BUFFER_SIZE];
+    char recv_buff[BUFFER_SIZE];
     int is_logged_in = 0;
 
-    // 1. Giai đoạn đăng nhập
+    /* =========================================================================
+     * BƯỚC 2: Giai đoạn xác thực đăng nhập
+     * ========================================================================= */
     while (!is_logged_in) {
-        if (!get_input("username: ", buff, sizeof(buff))) break;
-        if (buff[0] == '\0') continue;
+        printf("username: ");
+        fflush(stdout);
 
-        if (send_and_recv(client_sock, &srv_addr, buff, res, sizeof(res)) < 0) {
-            fprintf(stderr, "Error: Khong nhan duoc phan hoi tu Server.\n");
+        if (!fgets(send_buff, sizeof(send_buff), stdin)) break;
+        if (!isatty(fileno(stdin))) printf("%s", send_buff);
+        trim_newline(send_buff);
+        if (strlen(send_buff) == 0) continue;
+
+        /* Gửi username lên Server */
+        sendto(client_sock, send_buff, strlen(send_buff), 0,
+               (struct sockaddr *)&server_addr, server_len);
+
+        /* Nhận phản hồi yêu cầu mật khẩu ("Insert password") */
+        ssize_t n = recvfrom(client_sock, recv_buff, sizeof(recv_buff) - 1, 0, NULL, NULL);
+        if (n < 0) {
+            fprintf(stderr, "Error: Khong nhan duoc phan hoi tu Server (kiem tra Server da chay dung Port %d chua!)\n", port);
             break;
         }
+        recv_buff[n] = '\0';
+        trim_newline(recv_buff);
 
-        if (strcmp(res, "Insert password") == 0) {
-            if (!get_input("password: ", buff, sizeof(buff))) break;
-            if (send_and_recv(client_sock, &srv_addr, buff, res, sizeof(res)) < 0) break;
-            printf("%s\n", res); fflush(stdout);
-            if (strcmp(res, "OK") == 0) is_logged_in = 1;
+        if (strcmp(recv_buff, "Insert password") == 0) {
+            printf("password: ");
+            fflush(stdout);
+
+            if (!fgets(send_buff, sizeof(send_buff), stdin)) break;
+            if (!isatty(fileno(stdin))) printf("%s", send_buff);
+            trim_newline(send_buff);
+
+            /* Gửi password lên Server */
+            sendto(client_sock, send_buff, strlen(send_buff), 0,
+               (struct sockaddr *)&server_addr, server_len);
+
+            /* Nhận kết quả xác thực (OK / Not OK / Account is blocked / Account not ready) */
+            n = recvfrom(client_sock, recv_buff, sizeof(recv_buff) - 1, 0, NULL, NULL);
+            if (n < 0) {
+                fprintf(stderr, "Error: Khong nhan duoc phan hoi tu Server\n");
+                break;
+            }
+            recv_buff[n] = '\0';
+            trim_newline(recv_buff);
+
+            printf("%s\n", recv_buff);
+            fflush(stdout);
+
+            if (strcmp(recv_buff, "OK") == 0) {
+                is_logged_in = 1; /* Chuyển sang trạng thái đã đăng nhập */
+            }
         } else {
-            printf("%s\n", res); fflush(stdout);
+            printf("%s\n", recv_buff);
+            fflush(stdout);
         }
     }
 
-    // 2. Giai đoạn mã hóa mật khẩu SHA-256 (sau khi đăng nhập)
-    while (is_logged_in) {
-        if (!get_input(NULL, buff, sizeof(buff))) strcpy(buff, "bye");
-        int is_exit = (buff[0] == '\0' || strcasecmp(buff, "bye") == 0);
+    /* =========================================================================
+     * BƯỚC 3: Giai đoạn sau đăng nhập (Mã hóa SHA-256 hoặc Thoát)
+     * ========================================================================= */
+    if (is_logged_in) {
+        while (1) {
+            if (!fgets(send_buff, sizeof(send_buff), stdin)) {
+                strcpy(send_buff, "bye"); /* Khi gặp Ctrl+D (EOF), tự gửi 'bye' để thoát */
+            } else {
+                trim_newline(send_buff);
+            }
 
-        if (send_and_recv(client_sock, &srv_addr, is_exit ? "bye" : buff, res, sizeof(res)) < 0) break;
-        printf("%s\n", res); fflush(stdout);
+            /* Nhập xâu rỗng (ấn Enter ngay) hoặc nhập 'bye' -> Đăng xuất và thoát */
+            if (strlen(send_buff) == 0 || strcasecmp(send_buff, "bye") == 0) {
+                sendto(client_sock, "bye", 3, 0,
+                       (struct sockaddr *)&server_addr, server_len);
 
-        if (is_exit) break;
+                ssize_t n = recvfrom(client_sock, recv_buff, sizeof(recv_buff) - 1, 0, NULL, NULL);
+                if (n > 0) {
+                    recv_buff[n] = '\0';
+                    trim_newline(recv_buff);
+                    printf("%s\n", recv_buff);
+                    fflush(stdout);
+                }
+                break;
+            }
+
+            /* Gửi chuỗi ký tự lên Server để mã hóa */
+            sendto(client_sock, send_buff, strlen(send_buff), 0,
+                   (struct sockaddr *)&server_addr, server_len);
+
+            /* Nhận kết quả băm SHA-256 hoặc thông báo Error */
+            ssize_t n = recvfrom(client_sock, recv_buff, sizeof(recv_buff) - 1, 0, NULL, NULL);
+            if (n < 0) {
+                fprintf(stderr, "Error: Khong nhan duoc phan hoi tu Server\n");
+                break;
+            }
+            recv_buff[n] = '\0';
+            trim_newline(recv_buff);
+
+            printf("%s\n", recv_buff);
+            fflush(stdout);
+        }
     }
 
     close(client_sock);
