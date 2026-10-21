@@ -3,7 +3,6 @@
 #include <string.h>
 #include "user_manager.h"
 
-/* IN menu chương trình */
 static void print_menu(void)
 {
     puts("USER MANAGEMENT PROGRAM");
@@ -15,7 +14,6 @@ static void print_menu(void)
     printf("Your choice (1-4, other to quit): ");
 }
 
-/* Chức năng 1: Đăng ký tài khoản mới */
 static void handle_register(Account **head, const char *dataFile)
 {
     char username[USERNAME_MAX];
@@ -27,7 +25,6 @@ static void handle_register(Account **head, const char *dataFile)
         return;
     }
 
-    /* Kiểm tra nếu tên tài khoản đã tồn tại thì báo lỗi ngay */
     if (search_account(*head, username) != NULL) {
         puts("Account existed");
         return;
@@ -41,7 +38,7 @@ static void handle_register(Account **head, const char *dataFile)
     printf("Score: ");
     if (scanf("%d", &score) != 1) {
         score = 0;
-        while (getchar() != '\n'); /* Xóa ký tự lỗi nếu có */
+        while (getchar() != '\n');
     }
 
     if (register_account(head, username, password, score, dataFile)) {
@@ -51,7 +48,6 @@ static void handle_register(Account **head, const char *dataFile)
     }
 }
 
-/* Chức năng 2: Đăng nhập, sẽ bị khóa nếu nhập sai mật khẩu 3 lần liên tiếp */
 static void handle_sign_in(Account *head, const char *dataFile, int *sessionActive)
 {
     char username[USERNAME_MAX];
@@ -94,7 +90,6 @@ static void handle_sign_in(Account *head, const char *dataFile, int *sessionActi
     }
 }
 
-/* Chức năng 3: Tra cứu trạng thái tài khoản */
 static void handle_search(Account *head, int sessionActive)
 {
     char username[USERNAME_MAX];
@@ -122,7 +117,6 @@ static void handle_search(Account *head, int sessionActive)
     }
 }
 
-/* Chức năng 4: Sắp xếp và tìm kiếm */
 static void handle_sort(Account *head)
 {
     sort_accounts_by_score_desc(head);
@@ -152,7 +146,7 @@ int main(void)
 
         print_menu();
         if (scanf("%d", &choice) != 1) {
-            break; /* Hết dữ liệu hoặc nhập chữ: thoát */
+            break;
         }
 
         switch (choice) {
