@@ -1,0 +1,13 @@
+Dựa trên nội dung bài tập HW2, sau khi phân giải tên miền, với các tên miền an toàn:
+- Thu thập dữ liệu tự động:
+•     Sử dụng các thư viện trên mạng để lấy ra (craw) thông tin về tất cả link, text, video có trong trang web ứng với tên miền đó (Youtube).
+•     Lưu thành các file .csv riêng cho từng thông tin, ví dụ một file lưu link, một file lưu text, một file lưu các video.
+•     Sắp xếp nội dung trong các file theo thứ tự xuất hiện của các chữ cái đầu.
+Lưu ý:Tạo Makefile với tên file thực this sau khi biên dịch là resolver  
+
+
+Yêu cầu nộp bài:
+Tạo Makefile để biên dịch
+Đóng gói tất cả file mã nguồn và Makefile vào một file nén có tên theo định dạnh
+HotenSV_MSSV_HW3.zip. Ví dụ: NguyenVanA_20161234_HW3.zip
+Nộp bài theo quy định
