@@ -12,6 +12,7 @@ int test_tcp_connect(const char *ip, int port, int timeout_sec)
     int fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) return 0;
 
+
     // Chuyển socket sang non-blocking để connect() trả về ngay mà không chặn luồng chạy
     fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) | O_NONBLOCK);
 
