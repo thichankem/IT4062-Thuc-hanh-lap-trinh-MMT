@@ -258,7 +258,7 @@ static void handle_mode2(int sock, int loss_pct, int corrupt_pct) {
     while (base < total) {
         /* 1. Gửi các chunk mới trong phạm vi cửa sổ của server (tối đa 256 chunk) */
         uint32_t max_allowed = base + (uint32_t)server_wnd;
-        if (max_allowed > base + MAX_INFLIGHT) {
+        if (max_allowed > base + MAX_INFLIGHT) {                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
             max_allowed = base + MAX_INFLIGHT;
         }
 
