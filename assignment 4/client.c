@@ -8,7 +8,7 @@
 
 #include "protocol.h"
 
-int main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) { argument count 
     int client_sock;                 /* Socket descriptor của client */
     struct in_addr ip_addr;          /* Địa chỉ IP phân giải của server */
     int port;                        /* Cổng của server */

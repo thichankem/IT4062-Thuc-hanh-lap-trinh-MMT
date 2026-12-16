@@ -47,6 +47,6 @@ int are_sockaddrs_equal(const struct sockaddr_in *a, const struct sockaddr_in *b
 void format_sockaddr(const struct sockaddr_in *addr, char *buf, size_t size) {
     if (!addr || !buf || !size) return;
     char ip[INET_ADDRSTRLEN];
-    inet_ntop(AF_INET, &addr->sin_addr, ip, sizeof(ip));
+    inet_ntop(AF_INET, &addr->sin_addr, ip, sizeof(ip)); network to presentation
     snprintf(buf, size, "%s:%d", ip, ntohs(addr->sin_port));
 }

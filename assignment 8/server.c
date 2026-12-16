@@ -94,7 +94,7 @@ int at_end(char *s)
 /* ------------------------------------------------------------------ */
 /* Gửi dữ liệu                                                          */
 /* ------------------------------------------------------------------ */
-
+/*clien1 -> client 2      client 3->client2*/
 /* TODO 1: Gửi một frame (header, body) lên socket của c.
  *   - Phải khóa c->wlock trước khi gọi send_msg() và mở khóa sau đó.
  *   - Trả về giá trị của send_msg(): 0 nếu thành công, -1 nếu lỗi.
